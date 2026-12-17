@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Monitor Frente de Caixa — 24 Checkouts</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Biblioteca para exportação PDF em folha única -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+</head>
+<body>
+
+  <!-- SPINNER DE CARREGAMENTO -->
+  <div id="app-spinner" class="spinner-overlay">
+    <div class="spinner"></div>
+    <p>Carregando painel operacional...</p>
+  </div>
+
+  <!-- HEADER PARALLAX + MARQUEE -->
+  <header class="parallax-header" id="parallax-header">
+    <div class="parallax-bg"></div>
+    <div class="header-top-bar">
+      <button id="hamburger-btn" class="icon-btn" aria-label="Abrir Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="live-clock">
+        <span id="current-date">--/--/----</span> • <strong id="current-time">--:--:--</strong>
+      </div>
+      <!-- KEBAB MENU (3 PONTINHOS) -->
+      <div class="kebab-wrapper">
+        <button id="kebab-btn" class="icon-btn kebab-btn" aria-label="Mais opções">⋮</button>
+        <div id="kebab-dropdown" class="kebab-dropdown">
+          <button id="btn-export-pdf" class="dropdown-item">📄 Gerar Relatório PDF</button>
+          <button id="btn-share-report" class="dropdown-item">📲 Compartilhar (WhatsApp / E-mail)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-hero">
+      <h1>Gestão de Frente de Caixa</h1>
+      <p>Capacidade Nominal: <strong>24 Checkouts (100%)</strong> • Jornada: <strong>09h30</strong></p>
+    </div>
+
+    <!-- MARQUEE DE ALERTAS DINÂMICOS -->
+    <div class="marquee-container">
+      <div class="marquee-track" id="marquee-track">
+        <span>Aguardando cadastro de operadores para análise da força de trabalho...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU HAMBÚRGUER LATERAL (DRAWER) -->
+  <aside id="side-menu" class="side-menu">
+    <div class="side-menu-header">
+      <h2>Menu Operacional</h2>
+      <button id="close-menu-btn" class="close-btn">&times;</button>
+    </div>
+    <nav class="side-nav">
+      <button class="nav-item" id="nav-iniciar">🚀 Iniciar / Novo Dia</button>
+      <button class="nav-item" id="nav-sobre">ℹ️ Sobre a Aplicação</button>
+      <button class="nav-item danger" id="nav-sair">🚪 Sair do Sistema</button>
+    </nav>
+  </aside>
+  <div id="menu-backdrop" class="backdrop"></div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="container">
+
+    <!-- SEÇÃO 1: SELEÇÃO DE DATA (CALENDÁRIO DE PROJEÇÃO) -->
+    <section class="card glass-card reveal">
+      <div class="card-header">
+        <h2>📅 Data da Operação / Projeção</h2>
+        <span id="day-badge" class="badge">Hoje</span>
+      </div>
+      <div class="date-controls">
+        <input type="date" id="operation-date" />
+        <input type="time" id="reference-time" title="Horário de referência para projeção" />
+        <button id="btn-now-ref" class="btn btn-secondary">Agora</button>
+      </div>
+      <small class="hint">Selecione a data (Sex, Sáb, Dom...) e ajuste o horário de referência para simular saídas.</small>
+    </section>
+
+    <!-- SEÇÃO 2: CADASTRO DE OPERADOR -->
+    <section class="card glass-card reveal">
+      <div class="card-header">
+        <h2>➕ Cadastrar Operador</h2>
+      </div>
+      <form id="operator-form" class="form-grid">
+        <div class="input-group">
+          <label for="op-name">Nome do Colaborador</label>
+          <input type="text" id="op-name" placeholder="Ex: Ana Paula" required />
+        </div>
+        <div class="input-group">
+          <label for="op-shift">Turno</label>
+          <select id="op-shift">
+            <option value="Manhã">Manhã</option>
+            <option value="Intermediário">Intermediário</option>
+            <option value="Tarde/Noite">Tarde/Noite</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="op-entry">Horário de Entrada</label>
+          <input type="time" id="op-entry" required />
+        </div>
+        <button type="submit" class="btn btn-accent">Adicionar à Lista</button>
+      </form>
+    </section>
+
+            <!-- SEÇÃO 3: LISTA INTERATIVA DE OPERADORES -->
+    <section class="card glass-card reveal">
+      <div class="card-header">
+        <h2>👥 Operadores (<span id="selected-count">0</span> ativos)</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="btn-select-all" class="btn btn-outline btn-sm">Marcar/Desmarcar Todos</button>
+        </div>
+      </div>
+
+      <!-- FILTRO POR FAIXA DE HORÁRIO DE ENTRADA -->
+      <div class="filter-bar" role="group" aria-label="Filtrar colaboradores por faixa de horário">
+        <button type="button" class="filter-btn active" data-filter="all">Todos</button>
+        <button type="button" class="filter-btn" data-filter="morning-mid">Manhã / Intermediário (até 11:59)</button>
+        <button type="button" class="filter-btn" data-filter="afternoon-night">Tarde / Noite (12:00 às 00:00)</button>
+      </div>
+
+      <p class="hint">Ordenados do menor para o maior horário de entrada. Clique no nome para ativar (<strong>azul claro</strong>) ou em <strong>✏️</strong> para editar.</p>
+      <div id="operators-list" class="operators-list">
+        <!-- Cards dos operadores renderizados via JS -->
+      </div>
+    </section>
+
+
+
+    <!-- SEÇÃO 4: PAINEL INFORMATIVO & PROJEÇÃO DE FORÇA DE TRABALHO -->
+    <section class="card glass-card reveal" id="projection-panel">
+      <div class="card-header">
+        <h2>📊 Painel de Força de Trabalho</h2>
+        <span class="badge badge-accent" id="ref-display">Ref: --:--</span>
+      </div>
+
+      <div class="kpi-box">
+        <div class="kpi-label">Força de Trabalho Atual</div>
+        <div class="kpi-value" id="current-workforce-pct">0%</div>
+        <div class="kpi-sub" id="current-workforce-count">0 de 24 checkouts cobertos</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="workforce-progress" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="attention-box">
+        <h3>⚠️ Ponto de Atenção — Projeção por Faixa de Saída</h3>
+        <div id="projection-timeline" class="timeline-list">
+          <!-- Projeções escalonadas inseridas via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL SOBRE A APLICAÇÃO -->
+  <div id="modal-sobre" class="modal">
+    <div class="modal-content glass-card">
+      <h3>Sobre o Sistema</h3>
+      <p>Aplicação desenvolvida para monitoramento da frente de caixa (24 checkouts = 100%).</p>
+      <ul>
+        <li><strong>Jornada Base:</strong> 09h30 corridas (entrada + 9h30 = saída projetada).</li>
+        <li><strong>Cálculo de Cobertura:</strong> Percentual calculado sobre a base fixa de 24 operadores simultâneos.</li>
+        <li><strong>Armazenamento:</strong> Salvo automaticamente no dispositivo por data selecionada.</li>
+      </ul>
+      <button id="close-sobre-btn" class="btn btn-secondary">Entendi</button>
+    </div>
+  </div>
+
+  <!-- POP-UP DE ENCERRAMENTO (SAIR) -->
+  <div id="modal-sair" class="modal">
+    <div class="modal-content glass-card">
+      <h3>Encerrar Sessão</h3>
+      <p>Os dados cadastrados permanecem salvos no seu navegador. Deseja realmente sair da visualização atual?</p>
+      <div class="modal-actions">
+        <button id="cancel-sair-btn" class="btn btn-outline">Cancelar</button>
+        <button id="confirm-sair-btn" class="btn btn-accent">Confirmar Saída</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÁREA OCULTA FORMATADA PARA RELATÓRIO PDF EM FOLHA ÚNICA A4 -->
+  <div id="pdf-export-wrapper" class="pdf-hidden">
+    <div id="pdf-sheet" class="pdf-a4-page">
+      <div class="pdf-header">
+        <div>
+          <h2>RELATÓRIO DE FORÇA DE TRABALHO — FRENTE DE CAIXA</h2>
+          <p>Capacidade Base: 24 Checkouts (100%) | Jornada Padrão: 09h30</p>
+        </div>
+        <div class="pdf-meta">
+          <strong id="pdf-op-date">Data: --/--/----</strong><br/>
+          <span id="pdf-ref-time">Hora Referência: --:--</span>
+        </div>
+      </div>
+
+      <div class="pdf-section">
+        <h3>1. Projeção de Força de Trabalho por Horário</h3>
+        <div id="pdf-projections"></div>
+      </div>
+
+      <div class="pdf-section">
+        <h3>2. Escala de Operadores Ativos</h3>
+        <table class="pdf-table">
+          <thead>
+            <tr>
+              <th>Colaborador</th>
+              <th>Turno</th>
+              <th>Entrada</th>
+              <th>Saída Projetada (+09h30)</th>
+              <th>Status no Horário Ref.</th>
+            </tr>
+          </thead>
+          <tbody id="pdf-operators-tbody"></tbody>
+        </table>
+      </div>
+
+      <footer class="pdf-footer" id="pdf-footer-timestamp">
+        Gerado em: --/--/---- às --:--:--
+      </footer>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
